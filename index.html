@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מערכת ניהול מלאי – מש"צים</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+            direction: rtl;
+        }
+
+        /* ── כותרת עליונה ── */
+        .page-title {
+            background: #1a3a5c;
+            color: white;
+            text-align: center;
+            padding: 14px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* ── ניווט ראשי ── */
+        .navbar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+
+        .nav-btn {
+            background: #29ABE2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 36px;
+            font-size: 1rem;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            min-width: 160px;
+        }
+
+        .nav-btn:hover   { background: #1e8fbf; }
+        .nav-btn.active  { background: #1a6fa0; box-shadow: 0 3px 8px rgba(0,0,0,0.25); }
+        .nav-btn.inactive {
+            background: #a0c8e0;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* ── ניווט משני ── */
+        .sub-navbar {
+            display: none;
+            justify-content: center;
+            gap: 16px;
+            padding: 0 20px 18px;
+            background: #f0f0f0;
+        }
+
+        .sub-btn {
+            background: white;
+            color: #29ABE2;
+            border: 2px solid #29ABE2;
+            border-radius: 8px;
+            padding: 9px 24px;
+            font-size: 0.9rem;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sub-btn:hover  { background: #e8f6fc; }
+        .sub-btn.active { background: #29ABE2; color: white; }
+
+        /* ── אזור תוכן ── */
+        .content {
+            display: none;
+            padding: 0 24px 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ── סרגל כלים ── */
+        .table-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-add {
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-size: 0.88rem;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-add:hover { background: #1e8449; }
+
+        .btn-filter {
+            background: white;
+            color: #29ABE2;
+            border: 2px solid #29ABE2;
+            border-radius: 8px;
+            padding: 9px 20px;
+            font-size: 0.88rem;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-filter:hover        { background: #e8f6fc; }
+        .btn-filter.filter-on   { background: #29ABE2; color: white; }
+
+        .btn-export {
+            background: #8e44ad;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-size: 0.88rem;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-export:hover { background: #7d3c98; }
+
+        /* ── פאנל סינון ── */
+        .filter-panel {
+            display: none;
+            background: white;
+            border: 1.5px solid #29ABE2;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-item label {
+            font-size: 0.82rem;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .filter-item select,
+        .filter-item input {
+            padding: 7px 10px;
+            border: 1.5px solid #ccc;
+            border-radius: 6px;
+            font-family: Arial, sans-serif;
+            font-size: 0.86rem;
+            direction: rtl;
+        }
+
+        .filter-item select:focus,
+        .filter-item input:focus {
+            outline: none;
+            border-color: #29ABE2;
+        }
+
+        .filter-footer {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn-clear {
+            background: #eee;
+            color: #555;
+            border: none;
+            border-radius: 6px;
+            padding: 7px 18px;
+            font-family: Arial, sans-serif;
+            font-size: 0.84rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-clear:hover { background: #ddd; }
+
+        /* ── טבלה ── */
+        .table-wrapper {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 11px 14px;
+            text-align: center;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        td {
+            border: 1px solid #ddd;
+            padding: 10px 14px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        tr:hover td { background: #fafafa; }
+
+        /* ── סטטוסים ── */
+        .status-open     { color: #e74c3c; font-weight: bold; }
+        .status-partial  { color: #e67e22; font-weight: bold; }
+        .status-returned { color: #27ae60; font-weight: bold; }
+
+        /* ── כפתורי פעולה ── */
+        .action-btn {
+            background: #29ABE2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 14px;
+            font-size: 0.82rem;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 2px;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .action-btn:hover { background: #1e8fbf; }
+
+        .btn-sms {
+            background: #e67e22;
+        }
+        .btn-sms:hover { background: #ca6f1e; }
+
+        .btn-delete {
+            background: #e74c3c;
+        }
+        .btn-delete:hover { background: #c0392b; }
+
+        .done-text { color: #aaa; font-size: 0.82rem; }
+
+        /* ── מצב מחיקה ── */
+        .checkbox-col { display: none; }
+        #section-guides.delete-mode .checkbox-col,
+        #section-marlog.delete-mode  .checkbox-col { display: table-cell; }
+
+        .delete-confirm-bar {
+            display: none;
+            margin-bottom: 8px;
+        }
+
+        input.row-select {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #e74c3c;
+        }
+
+        .btn-delete-mode {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-size: 0.88rem;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-delete-mode:hover  { background: #c0392b; }
+        .btn-delete-mode.active { background: #922b21; }
+
+        .btn-confirm-delete {
+            background: #7b241c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-size: 0.88rem;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-confirm-delete:hover { background: #641e16; }
+
+        /* ── מודל ── */
+        .modal-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 520px;
+            max-height: 88vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+        }
+
+        .modal-sm { max-width: 380px; }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #eee;
+            background: #f8f9fa;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .modal-header h3 { font-size: 1.05rem; color: #1a3a5c; }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.4rem;
+            cursor: pointer;
+            color: #888;
+            line-height: 1;
+        }
+        .modal-close:hover { color: #e74c3c; }
+
+        .modal-body { padding: 18px 20px; }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 14px 20px;
+            border-top: 1px solid #eee;
+            background: #f8f9fa;
+            border-radius: 0 0 10px 10px;
+        }
+
+        /* ── שדות טופס ── */
+        .info-box {
+            background: #eaf4fb;
+            border: 1px solid #aed6f1;
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 0.88rem;
+            margin-bottom: 16px;
+            line-height: 1.8;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 13px;
+        }
+
+        .form-row label {
+            width: 140px;
+            font-size: 0.88rem;
+            font-weight: bold;
+            color: #333;
+            flex-shrink: 0;
+            text-align: right;
+        }
+
+        .form-row select,
+        .form-row input,
+        .form-row textarea {
+            flex: 1;
+            padding: 8px 10px;
+            border: 1.5px solid #ccc;
+            border-radius: 6px;
+            font-family: Arial, sans-serif;
+            font-size: 0.88rem;
+            direction: rtl;
+        }
+
+        .form-row select:focus,
+        .form-row input:focus,
+        .form-row textarea:focus {
+            outline: none;
+            border-color: #29ABE2;
+        }
+
+        /* ── כפתורי מודל ── */
+        .btn-confirm {
+            background: #29ABE2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 9px 22px;
+            font-family: Arial, sans-serif;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-confirm:hover { background: #1e8fbf; }
+
+        .btn-cancel {
+            background: #eee;
+            color: #333;
+            border: none;
+            border-radius: 6px;
+            padding: 9px 22px;
+            font-family: Arial, sans-serif;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-cancel:hover { background: #ddd; }
+
+        /* ── טבלת היסטוריה בתוך מודל ── */
+        .history-section {
+            margin-bottom: 18px;
+            padding-bottom: 16px;
+            border-bottom: 1px dashed #ddd;
+        }
+        .history-section h4 { font-size: 0.9rem; color: #555; margin-bottom: 8px; }
+
+        .history-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+        .history-table th,
+        .history-table td { border: 1px solid #ddd; padding: 6px 10px; text-align: center; }
+        .history-table th  { background: #f5f5f5; font-weight: bold; }
+
+        .new-return-title {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #1a3a5c;
+            margin-bottom: 12px;
+        }
+
+        .empty-row td { color: #aaa; font-style: italic; padding: 20px; text-align: center; }
+
+        /* ── מונה תוצאות ── */
+        .results-count {
+            font-size: 0.82rem;
+            color: #777;
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="page-title">מערכת ניהול מלאי – מש"צים</div>
+
+<!-- ניווט ראשי -->
+<div class="navbar">
+    <button class="nav-btn inactive" disabled>עובדים</button>
+    <button class="nav-btn" id="btn-history" onclick="toggleHistory()">היסטורית העברות</button>
+    <button class="nav-btn inactive" disabled>מחסן</button>
+</div>
+
+<!-- ניווט משני -->
+<div class="sub-navbar" id="sub-navbar">
+    <button class="sub-btn active" id="sub-guides" onclick="showSection('guides')">היסטורית השאלות מדריכים</button>
+    <button class="sub-btn"        id="sub-marlog" onclick="showSection('marlog')">היסטורית קבלת מלאי מרלוג</button>
+</div>
+
+<!-- תוכן -->
+<div class="content" id="content">
+
+    <!-- טבלת השאלות מדריכים -->
+    <div id="section-guides">
+
+        <!-- סרגל כלים -->
+        <div class="table-toolbar">
+            <button class="btn-add"         onclick="openAddModal()">+ הוספת העברה</button>
+            <button class="btn-delete-mode" id="btn-delete-mode" onclick="toggleDeleteMode()">🗑 מחיקת הזמנות</button>
+            <button class="btn-filter"      id="btn-filter" onclick="toggleFilterPanel()">🔍 סינון</button>
+            <button class="btn-export"      onclick="exportToExcel()">📥 ייצוא לאקסל</button>
+        </div>
+        <div class="delete-confirm-bar" id="delete-confirm-bar">
+            <button class="btn-confirm-delete" onclick="confirmBatchDelete()">🗑 מחיקה</button>
+        </div>
+
+        <!-- פאנל סינון -->
+        <div class="filter-panel" id="filter-panel">
+            <div class="filter-grid">
+                <div class="filter-item">
+                    <label>סינון לפי מדריך:</label>
+                    <select id="filter-guide" onchange="applyFilter()">
+                        <option value="">הכל</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>סינון לפי סטטוס:</label>
+                    <select id="filter-status" onchange="applyFilter()">
+                        <option value="">הכל</option>
+                        <option value="OPEN">לא הוחזר</option>
+                        <option value="PARTIAL">הוחזר חלקית</option>
+                        <option value="RETURNED">הוחזר</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>סינון לפי תאריך לקיחה:</label>
+                    <input type="date" id="filter-loan-date" onchange="applyFilter()">
+                </div>
+                <div class="filter-item">
+                    <label>סינון לפי תאריך החזרה:</label>
+                    <input type="date" id="filter-return-date" onchange="applyFilter()">
+                </div>
+            </div>
+            <div class="filter-footer">
+                <button class="btn-clear" onclick="clearFilter()">✕ נקה סינון</button>
+            </div>
+        </div>
+
+        <!-- מונה תוצאות -->
+        <div class="results-count" id="results-count"></div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="checkbox-col">בחירה</th>
+                        <th>מספר הזמנה</th>
+                        <th>שם מדריך</th>
+                        <th>פריט שנלקח</th>
+                        <th>כמות שנלקחה</th>
+                        <th>סטטוס</th>
+                        <th>תאריך לקיחה</th>
+                        <th>תאריך החזרה</th>
+                        <th>כמות שהוחזרה</th>
+                        <th>כמות בלאי שהוחזרה</th>
+                        <th>פעולות</th>
+                    </tr>
+                </thead>
+                <tbody id="guides-tbody">
+                    <tr><td colspan="11" style="text-align:center;padding:20px;color:#aaa">טוען...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- טבלת העברות מרלוג -->
+    <div id="section-marlog" style="display:none">
+
+        <!-- סרגל כלים -->
+        <div class="table-toolbar">
+            <button class="btn-add"         onclick="openAddMarlogModal()">+ הוספת מלאי חדש מהמרלוג</button>
+            <button class="btn-delete-mode" id="btn-marlog-delete-mode" onclick="toggleMarlogDeleteMode()">🗑 מחיקת העברות</button>
+            <button class="btn-filter"      id="btn-filter-marlog" onclick="toggleMarlogFilter()">🔍 סינון</button>
+            <button class="btn-export"      onclick="exportMarlogToExcel()">📥 ייצוא לאקסל</button>
+        </div>
+        <div class="delete-confirm-bar" id="marlog-delete-confirm-bar">
+            <button class="btn-confirm-delete" onclick="confirmMarlogBatchDelete()">🗑 מחיקה</button>
+        </div>
+
+        <!-- פאנל סינון -->
+        <div class="filter-panel" id="marlog-filter-panel">
+            <div class="filter-grid">
+                <div class="filter-item">
+                    <label>סינון לפי פריט:</label>
+                    <select id="marlog-filter-item" onchange="applyMarlogFilter()">
+                        <option value="">הכל</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>סינון לפי תאריך קבלה:</label>
+                    <input type="date" id="marlog-filter-date" onchange="applyMarlogFilter()">
+                </div>
+            </div>
+            <div class="filter-footer">
+                <button class="btn-clear" onclick="clearMarlogFilter()">✕ נקה סינון</button>
+            </div>
+        </div>
+
+        <div class="results-count" id="marlog-results-count"></div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="checkbox-col">בחירה</th>
+                        <th>פריט</th>
+                        <th>כמות</th>
+                        <th>סטטוס</th>
+                        <th>תאריך קבלה</th>
+                    </tr>
+                </thead>
+                <tbody id="marlog-tbody">
+                    <tr><td colspan="5" style="text-align:center;padding:20px;color:#aaa">טוען...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- ═══ מודל: הוספת העברה חדשה ═══ -->
+<div class="modal-bg" id="add-modal-bg">
+    <div class="modal modal-sm">
+        <div class="modal-header">
+            <h3>הוספת העברה חדשה</h3>
+            <button class="modal-close" onclick="closeModal('add-modal-bg')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-row">
+                <label>פריט מהמלאי:</label>
+                <select id="add-item-id">
+                    <option value="">-- בחר פריט --</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label>כמות:</label>
+                <input type="number" id="add-quantity" min="1" value="1">
+            </div>
+            <div class="form-row">
+                <label>תאריך לקיחה:</label>
+                <input type="date" id="add-loan-date">
+            </div>
+            <div class="form-row">
+                <label>מדריך:</label>
+                <select id="add-guide-id">
+                    <option value="">-- בחר מדריך --</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel"  onclick="closeModal('add-modal-bg')">ביטול</button>
+            <button class="btn-confirm" onclick="submitAddLoan()">צור הזמנה</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ═══ מודל: שינוי סטטוס החזרה ═══ -->
+<div class="modal-bg" id="status-modal-bg">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>עדכון סטטוס החזרה</h3>
+            <button class="modal-close" onclick="closeModal('status-modal-bg')">✕</button>
+        </div>
+        <div class="modal-body">
+
+            <div class="info-box" id="status-info"></div>
+
+            <div class="history-section" id="history-section" style="display:none">
+                <h4>החזרות קודמות:</h4>
+                <table class="history-table">
+                    <thead>
+                        <tr><th>תאריך</th><th>כמות תקינה</th><th>כמות בלאי</th><th>הערות</th></tr>
+                    </thead>
+                    <tbody id="history-tbody"></tbody>
+                </table>
+            </div>
+
+            <div class="new-return-title">החזרה חדשה:</div>
+
+            <div class="form-row">
+                <label>כמות תקינה שהוחזרה:</label>
+                <input type="number" id="qty-good" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>כמות בלאי שהוחזרה:</label>
+                <input type="number" id="qty-worn" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>תאריך החזרה:</label>
+                <input type="date" id="return-date">
+            </div>
+            <div class="form-row">
+                <label>הערות:</label>
+                <textarea id="return-notes" rows="2"></textarea>
+            </div>
+
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel"  onclick="closeModal('status-modal-bg')">ביטול</button>
+            <button class="btn-confirm" onclick="submitReturn()">אשר החזרה</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ═══ מודל: הוספת מלאי מהמרלוג ═══ -->
+<div class="modal-bg" id="add-marlog-modal-bg">
+    <div class="modal modal-sm">
+        <div class="modal-header">
+            <h3>הוספת מלאי חדש מהמרלוג</h3>
+            <button class="modal-close" onclick="closeModal('add-marlog-modal-bg')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-row">
+                <label>סוג פריט:</label>
+                <select id="marlog-item-id">
+                    <option value="">-- בחר פריט --</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label>כמות:</label>
+                <input type="number" id="marlog-quantity" min="1" value="1">
+            </div>
+            <div class="form-row">
+                <label>תאריך קבלה:</label>
+                <input type="date" id="marlog-date">
+            </div>
+            <div class="form-row">
+                <label>סטטוס:</label>
+                <input type="text" value="התקבל" disabled style="background:#f5f5f5;color:#27ae60;font-weight:bold;">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel"  onclick="closeModal('add-marlog-modal-bg')">ביטול</button>
+            <button class="btn-confirm" onclick="submitAddMarlog()">אשר קבלה</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ═══ מודל: עדכון כמות ═══ -->
+<div class="modal-bg" id="qty-modal-bg">
+    <div class="modal modal-sm">
+        <div class="modal-header">
+            <h3>עדכון כמות</h3>
+            <button class="modal-close" onclick="closeModal('qty-modal-bg')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="info-box" id="qty-info"></div>
+            <div class="form-row">
+                <label>כמות חדשה:</label>
+                <input type="number" id="new-qty" min="1" value="1">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel"  onclick="closeModal('qty-modal-bg')">ביטול</button>
+            <button class="btn-confirm" onclick="submitQtyUpdate()">עדכן</button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    let historyOpen       = false;
+    let currentSection    = 'guides';
+    let currentLoanItemId = null;
+    let allLoans          = [];
+    let filteredLoans     = [];
+    let allMarlogData     = [];
+    let filteredMarlogData= [];
+    let deleteMode        = false;
+    let loanItemDataMap   = {};
+    let marlogDeleteMode  = false;
+    let marlogDataMap     = {};
+
+    // ── ניווט ────────────────────────────────────────────────────────────────
+
+    function toggleHistory() {
+        historyOpen = !historyOpen;
+        const btn     = document.getElementById('btn-history');
+        const subNav  = document.getElementById('sub-navbar');
+        const content = document.getElementById('content');
+
+        if (historyOpen) {
+            btn.classList.add('active');
+            subNav.style.display  = 'flex';
+            content.style.display = 'block';
+            showSection('guides');
+        } else {
+            btn.classList.remove('active');
+            subNav.style.display  = 'none';
+            content.style.display = 'none';
+        }
+    }
+
+    function showSection(section) {
+        currentSection = section;
+        document.getElementById('section-guides').style.display = section === 'guides' ? 'block' : 'none';
+        document.getElementById('section-marlog').style.display = section === 'marlog' ? 'block' : 'none';
+        document.getElementById('sub-guides').classList.toggle('active', section === 'guides');
+        document.getElementById('sub-marlog').classList.toggle('active', section === 'marlog');
+
+        if (section === 'guides') loadGuideLoans();
+        else                      loadMarlogTransfers();
+    }
+
+    // ── פורמט תאריך DD.MM.YY ────────────────────────────────────────────────
+
+    function formatDate(str) {
+        if (!str) return '—';
+        const d    = new Date(str);
+        const dd   = String(d.getDate()).padStart(2, '0');
+        const mm   = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+    }
+
+    // ── טעינת נתוני השאלות ───────────────────────────────────────────────────
+
+    async function loadGuideLoans() {
+        try {
+            const res = await fetch('/api/loan_items');
+            allLoans  = await res.json();
+
+            // מילוי dropdown של סינון מדריכים (ללא כפילויות)
+            const guideNames = [...new Set(allLoans.map(r => r.guide_name))].sort();
+            const filterGuide = document.getElementById('filter-guide');
+            const currentVal  = filterGuide.value;
+            filterGuide.innerHTML = '<option value="">הכל</option>' +
+                guideNames.map(n => `<option value="${n}" ${n === currentVal ? 'selected' : ''}>${n}</option>`).join('');
+
+            applyFilter();
+        } catch(e) {
+            document.getElementById('guides-tbody').innerHTML =
+                '<tr class="empty-row"><td colspan="8">שגיאה בטעינת הנתונים</td></tr>';
+        }
+    }
+
+    // ── רינדור הטבלה ─────────────────────────────────────────────────────────
+
+    function renderTable(data) {
+        const tbody = document.getElementById('guides-tbody');
+        const count = document.getElementById('results-count');
+
+        count.textContent = data.length > 0 ? `מציג ${data.length} רשומות` : '';
+
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="11">לא נמצאו תוצאות</td></tr>';
+            return;
+        }
+
+        loanItemDataMap = {};
+        data.forEach(row => {
+            loanItemDataMap[row.loan_item_id] = {
+                item_name:  row.item_name,
+                quantity:   row.quantity,
+                guide_name: row.guide_name
+            };
+        });
+
+        tbody.innerHTML = data.map(row => {
+            const { statusText, statusClass } = getStatus(row.status);
+            const lastReturn      = row.last_return_date ? formatDate(row.last_return_date) : '—';
+            const canAct          = row.status !== 'RETURNED';
+            const totalReturned   = (row.total_good_returned || 0) + (row.total_worn_returned || 0);
+            const wornReturned    = row.total_worn_returned || 0;
+            const returnedDisplay = `${totalReturned}/${row.quantity}`;
+
+            return `
+            <tr>
+                <td class="checkbox-col">
+                    <input type="checkbox" class="row-select" data-id="${row.loan_item_id}">
+                </td>
+                <td>${row.loan_item_id}</td>
+                <td>${row.guide_name}</td>
+                <td>${row.item_name}</td>
+                <td>${row.quantity}</td>
+                <td class="${statusClass}">${statusText}</td>
+                <td>${formatDate(row.loan_date)}</td>
+                <td>${lastReturn}</td>
+                <td>${returnedDisplay}</td>
+                <td>${wornReturned}</td>
+                <td>
+                    ${canAct ? `
+                        <button class="action-btn"
+                            onclick="openStatusModal(${row.loan_item_id},'${escHtml(row.item_name)}',${row.quantity})">
+                            שינוי סטטוס
+                        </button>
+                        <button class="action-btn"
+                            onclick="openQtyModal(${row.loan_item_id},'${escHtml(row.item_name)}',${row.quantity})">
+                            עדכון כמות
+                        </button>
+                        <button class="action-btn btn-sms"
+                            onclick="sendSmsReminder(${row.loan_item_id},'${escHtml(row.guide_name)}')">
+                            📱 שליחת סמס
+                        </button>
+                    ` : '<span class="done-text">✓ הושלם</span>'}
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    // ── סינון ────────────────────────────────────────────────────────────────
+
+    function toggleFilterPanel() {
+        const panel = document.getElementById('filter-panel');
+        const btn   = document.getElementById('btn-filter');
+        const open  = panel.style.display === 'block';
+        panel.style.display = open ? 'none' : 'block';
+        btn.classList.toggle('filter-on', !open);
+    }
+
+    function applyFilter() {
+        const guide      = document.getElementById('filter-guide').value;
+        const status     = document.getElementById('filter-status').value;
+        const loanDate   = document.getElementById('filter-loan-date').value;
+        const returnDate = document.getElementById('filter-return-date').value;
+
+        filteredLoans = allLoans.filter(row => {
+            if (guide      && row.guide_name !== guide)                          return false;
+            if (status     && row.status     !== status)                         return false;
+            if (loanDate   && row.loan_date  !== loanDate)                       return false;
+            if (returnDate && (!row.last_return_date ||
+                               !row.last_return_date.startsWith(returnDate)))    return false;
+            return true;
+        });
+
+        renderTable(filteredLoans);
+    }
+
+    function clearFilter() {
+        document.getElementById('filter-guide').value       = '';
+        document.getElementById('filter-status').value      = '';
+        document.getElementById('filter-loan-date').value   = '';
+        document.getElementById('filter-return-date').value = '';
+        filteredLoans = allLoans;
+        renderTable(filteredLoans);
+    }
+
+    // ── ייצוא לאקסל (CSV) ────────────────────────────────────────────────────
+
+    function exportToExcel() {
+        const data = filteredLoans.length > 0 ? filteredLoans : allLoans;
+
+        if (data.length === 0) {
+            alert('אין נתונים לייצוא');
+            return;
+        }
+
+        const headers = ['מספר הזמנה', 'מדריך', 'פריט שנלקח', 'כמות שנלקחה', 'כמות שהוחזרה', 'כמות בלאי שהוחזרה', 'סטטוס', 'תאריך לקיחה', 'תאריך החזרה'];
+
+        const rows = data.map(row => {
+            const totalReturned = (row.total_good_returned || 0) + (row.total_worn_returned || 0);
+            return [
+                row.loan_item_id,
+                row.guide_name,
+                row.item_name,
+                row.quantity,
+                `${totalReturned}/${row.quantity}`,
+                row.total_worn_returned || 0,
+                getStatus(row.status).statusText,
+                formatDate(row.loan_date),
+                row.last_return_date ? formatDate(row.last_return_date) : ''
+            ];
+        });
+
+        const csvLines = [headers, ...rows]
+            .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+            .join('\r\n');
+
+        // BOM להצגה נכונה של עברית באקסל
+        const BOM  = '﻿';
+        const blob = new Blob([BOM + csvLines], { type: 'text/csv;charset=utf-8;' });
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href     = url;
+        a.download = 'העברות_מלאי.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // ── טעינת טבלת מרלוג ────────────────────────────────────────────────────
+
+    async function loadMarlogTransfers() {
+        try {
+            const res     = await fetch('/api/marlog_transfers');
+            allMarlogData = await res.json();
+
+            // מילוי dropdown סינון פריטים (ללא כפילויות)
+            const itemNames   = [...new Set(allMarlogData.map(r => r.item_name))].sort();
+            const filterItem  = document.getElementById('marlog-filter-item');
+            const currentVal  = filterItem.value;
+            filterItem.innerHTML = '<option value="">הכל</option>' +
+                itemNames.map(n => `<option value="${n}" ${n === currentVal ? 'selected' : ''}>${n}</option>`).join('');
+
+            applyMarlogFilter();
+        } catch(e) {
+            document.getElementById('marlog-tbody').innerHTML =
+                '<tr class="empty-row"><td colspan="4">שגיאה בטעינת הנתונים</td></tr>';
+        }
+    }
+
+    function renderMarlogTable(data) {
+        const tbody = document.getElementById('marlog-tbody');
+        const count = document.getElementById('marlog-results-count');
+
+        count.textContent = data.length > 0 ? `מציג ${data.length} רשומות` : '';
+
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="5">לא נמצאו תוצאות</td></tr>';
+            return;
+        }
+
+        marlogDataMap = {};
+        data.forEach(row => {
+            marlogDataMap[row.id] = { item_name: row.item_name, quantity: row.quantity };
+        });
+
+        tbody.innerHTML = data.map(row => `
+            <tr>
+                <td class="checkbox-col">
+                    <input type="checkbox" class="marlog-row-select" data-id="${row.id}">
+                </td>
+                <td>${row.item_name}</td>
+                <td>${row.quantity}</td>
+                <td class="status-returned">${row.status}</td>
+                <td>${formatDate(row.receive_date)}</td>
+            </tr>
+        `).join('');
+    }
+
+    function toggleMarlogFilter() {
+        const panel = document.getElementById('marlog-filter-panel');
+        const btn   = document.getElementById('btn-filter-marlog');
+        const open  = panel.style.display === 'block';
+        panel.style.display = open ? 'none' : 'block';
+        btn.classList.toggle('filter-on', !open);
+    }
+
+    function applyMarlogFilter() {
+        const item = document.getElementById('marlog-filter-item').value;
+        const date = document.getElementById('marlog-filter-date').value;
+
+        filteredMarlogData = allMarlogData.filter(row => {
+            if (item && row.item_name    !== item) return false;
+            if (date && row.receive_date !== date) return false;
+            return true;
+        });
+
+        renderMarlogTable(filteredMarlogData);
+    }
+
+    function clearMarlogFilter() {
+        document.getElementById('marlog-filter-item').value = '';
+        document.getElementById('marlog-filter-date').value = '';
+        filteredMarlogData = allMarlogData;
+        renderMarlogTable(filteredMarlogData);
+    }
+
+    function exportMarlogToExcel() {
+        const data = filteredMarlogData.length > 0 ? filteredMarlogData : allMarlogData;
+
+        if (data.length === 0) { alert('אין נתונים לייצוא'); return; }
+
+        const headers = ['פריט', 'כמות', 'סטטוס', 'תאריך קבלה'];
+        const rows    = data.map(row => [
+            row.item_name,
+            row.quantity,
+            row.status,
+            formatDate(row.receive_date)
+        ]);
+
+        const csvLines = [headers, ...rows]
+            .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))
+            .join('\r\n');
+
+        const blob = new Blob(['﻿' + csvLines], { type: 'text/csv;charset=utf-8;' });
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href     = url;
+        a.download = 'העברות_מרלוג.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // ── סטטוס ───────────────────────────────────────────────────────────────
+
+    function getStatus(status) {
+        if (status === 'RETURNED') return { statusText: 'הוחזר',       statusClass: 'status-returned' };
+        if (status === 'PARTIAL')  return { statusText: 'הוחזר חלקית', statusClass: 'status-partial'  };
+        return                            { statusText: 'לא הוחזר',    statusClass: 'status-open'     };
+    }
+
+    // ── מודל שינוי סטטוס ────────────────────────────────────────────────────
+
+    async function openStatusModal(loanItemId, itemName, quantity) {
+        currentLoanItemId = loanItemId;
+
+        const res     = await fetch(`/api/loan_items/${loanItemId}/returns`);
+        const returns = await res.json();
+
+        const totalReturned = returns.reduce((s, r) => s + r.qty_good + r.qty_worn, 0);
+        const remaining     = quantity - totalReturned;
+
+        document.getElementById('status-info').innerHTML =
+            `<strong>פריט:</strong> ${itemName}
+             &nbsp;|&nbsp; <strong>כמות מקורית:</strong> ${quantity}
+             &nbsp;|&nbsp; <strong>הוחזר עד כה:</strong> ${totalReturned}
+             &nbsp;|&nbsp; <strong>נשאר להחזיר:</strong>
+             <span style="color:${remaining > 0 ? '#e74c3c' : '#27ae60'};font-weight:bold">${remaining}</span>`;
+
+        if (returns.length > 0) {
+            document.getElementById('history-section').style.display = 'block';
+            document.getElementById('history-tbody').innerHTML = returns.map(r => `
+                <tr>
+                    <td>${formatDate(r.return_date)}</td>
+                    <td>${r.qty_good}</td>
+                    <td>${r.qty_worn}</td>
+                    <td>${r.notes || '—'}</td>
+                </tr>
+            `).join('');
+        } else {
+            document.getElementById('history-section').style.display = 'none';
+        }
+
+        document.getElementById('qty-good').value    = remaining;
+        document.getElementById('qty-worn').value    = 0;
+        document.getElementById('return-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('return-notes').value = '';
+
+        openModal('status-modal-bg');
+    }
+
+    async function submitReturn() {
+        const qtyGood    = parseInt(document.getElementById('qty-good').value)  || 0;
+        const qtyWorn    = parseInt(document.getElementById('qty-worn').value)   || 0;
+        const returnDate = document.getElementById('return-date').value;
+        const notes      = document.getElementById('return-notes').value;
+
+        if (qtyGood + qtyWorn === 0) { alert('יש להזין לפחות כמות אחת'); return; }
+        if (!returnDate)             { alert('יש לבחור תאריך החזרה');    return; }
+
+        const res  = await fetch(`/api/loan_items/${currentLoanItemId}/return`, {
+            method:  'POST',
+            headers: {'Content-Type': 'application/json'},
+            body:    JSON.stringify({ qty_good: qtyGood, qty_worn: qtyWorn, return_date: returnDate, notes })
+        });
+        const data = await res.json();
+
+        if (data.success) { closeModal('status-modal-bg'); loadGuideLoans(); }
+        else              { alert('שגיאה: ' + data.error); }
+    }
+
+    // ── מודל עדכון כמות ─────────────────────────────────────────────────────
+
+    function openQtyModal(loanItemId, itemName, currentQty) {
+        currentLoanItemId = loanItemId;
+        document.getElementById('qty-info').innerHTML =
+            `<strong>פריט:</strong> ${itemName} &nbsp;|&nbsp; <strong>כמות נוכחית:</strong> ${currentQty}`;
+        document.getElementById('new-qty').value = currentQty;
+        openModal('qty-modal-bg');
+    }
+
+    async function submitQtyUpdate() {
+        const newQty = parseInt(document.getElementById('new-qty').value);
+        if (!newQty || newQty <= 0) { alert('יש להזין כמות חיובית'); return; }
+
+        const res  = await fetch(`/api/loan_items/${currentLoanItemId}/quantity`, {
+            method:  'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body:    JSON.stringify({ quantity: newQty })
+        });
+        const data = await res.json();
+
+        if (data.success) { closeModal('qty-modal-bg'); loadGuideLoans(); }
+        else              { alert('שגיאה: ' + data.error); }
+    }
+
+    // ── מחיקת הזמנות (מצב בחירה) ─────────────────────────────────────────────
+
+    function toggleDeleteMode() {
+        deleteMode = !deleteMode;
+        const section = document.getElementById('section-guides');
+        const btnMode = document.getElementById('btn-delete-mode');
+        const bar     = document.getElementById('delete-confirm-bar');
+
+        section.classList.toggle('delete-mode', deleteMode);
+        btnMode.classList.toggle('active', deleteMode);
+        btnMode.textContent  = deleteMode ? '✕ ביטול מחיקה' : '🗑 מחיקת הזמנות';
+        bar.style.display    = deleteMode ? 'block' : 'none';
+
+        document.querySelectorAll('.row-select').forEach(cb => cb.checked = false);
+    }
+
+    async function confirmBatchDelete() {
+        const checked = [...document.querySelectorAll('.row-select:checked')];
+        if (checked.length === 0) {
+            alert('לא נבחרו הזמנות למחיקה');
+            return;
+        }
+
+        const lines = checked.map(cb => {
+            const d = loanItemDataMap[cb.dataset.id];
+            return `• הזמנה #${cb.dataset.id} — ${d.guide_name}: ${d.quantity} ${d.item_name}`;
+        }).join('\n');
+
+        const confirmed = confirm(
+            `⚠️ אזהרה — מחיקת הזמנות!\n\n` +
+            `ההזמנות הבאות ימחקו:\n${lines}\n\n` +
+            `הכמות שטרם הוחזרה תתווסף חזרה למלאי המחסן.\n\n` +
+            `האם אתה בטוח שברצונך למחוק?`
+        );
+        if (!confirmed) return;
+
+        const ids = checked.map(cb => parseInt(cb.dataset.id));
+        await executeBatchDelete(ids);
+    }
+
+    async function executeBatchDelete(ids) {
+        const errors = [];
+        for (const id of ids) {
+            try {
+                const res  = await fetch(`/api/loan_items/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (!data.success) errors.push(`הזמנה #${id}: ${data.error}`);
+            } catch(e) {
+                errors.push(`הזמנה #${id}: שגיאת רשת`);
+            }
+        }
+
+        deleteMode = false;
+        document.getElementById('section-guides').classList.remove('delete-mode');
+        document.getElementById('btn-delete-mode').classList.remove('active');
+        document.getElementById('btn-delete-mode').textContent = '🗑 מחיקת הזמנות';
+        document.getElementById('delete-confirm-bar').style.display = 'none';
+
+        await loadGuideLoans();
+
+        if (errors.length > 0) {
+            alert(`⚠️ חלק מההזמנות לא נמחקו:\n${errors.join('\n')}`);
+        } else {
+            alert(`✅ ${ids.length} הזמנות נמחקו בהצלחה`);
+        }
+    }
+
+    // ── מחיקת העברות מרלוג (מצב בחירה) ──────────────────────────────────────
+
+    function toggleMarlogDeleteMode() {
+        marlogDeleteMode = !marlogDeleteMode;
+        const section = document.getElementById('section-marlog');
+        const btnMode = document.getElementById('btn-marlog-delete-mode');
+        const bar     = document.getElementById('marlog-delete-confirm-bar');
+
+        section.classList.toggle('delete-mode', marlogDeleteMode);
+        btnMode.classList.toggle('active', marlogDeleteMode);
+        btnMode.textContent = marlogDeleteMode ? '✕ ביטול מחיקה' : '🗑 מחיקת העברות';
+        bar.style.display   = marlogDeleteMode ? 'block' : 'none';
+
+        document.querySelectorAll('.marlog-row-select').forEach(cb => cb.checked = false);
+    }
+
+    async function confirmMarlogBatchDelete() {
+        const checked = [...document.querySelectorAll('.marlog-row-select:checked')];
+        if (checked.length === 0) {
+            alert('לא נבחרו העברות למחיקה');
+            return;
+        }
+
+        const lines = checked.map(cb => {
+            const d = marlogDataMap[cb.dataset.id];
+            return `• העברה #${cb.dataset.id} — ${d.item_name}: ${d.quantity} יח'`;
+        }).join('\n');
+
+        const confirmed = confirm(
+            `⚠️ אזהרה — מחיקת העברות מרלוג!\n\n` +
+            `ההעברות הבאות ימחקו:\n${lines}\n\n` +
+            `הכמות תופחת מהמלאי בהתאם.\n\n` +
+            `האם אתה בטוח שברצונך למחוק?`
+        );
+        if (!confirmed) return;
+
+        const ids = checked.map(cb => parseInt(cb.dataset.id));
+        await executeMarlogBatchDelete(ids);
+    }
+
+    async function executeMarlogBatchDelete(ids) {
+        const errors = [];
+        for (const id of ids) {
+            try {
+                const res  = await fetch(`/api/marlog_transfers/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (!data.success) errors.push(`העברה #${id}: ${data.error}`);
+            } catch(e) {
+                errors.push(`העברה #${id}: שגיאת רשת`);
+            }
+        }
+
+        marlogDeleteMode = false;
+        document.getElementById('section-marlog').classList.remove('delete-mode');
+        document.getElementById('btn-marlog-delete-mode').classList.remove('active');
+        document.getElementById('btn-marlog-delete-mode').textContent = '🗑 מחיקת העברות';
+        document.getElementById('marlog-delete-confirm-bar').style.display = 'none';
+
+        await loadMarlogTransfers();
+
+        if (errors.length > 0) {
+            alert(`⚠️ חלק מההעברות לא נמחקו:\n${errors.join('\n')}`);
+        } else {
+            alert(`✅ ${ids.length} העברות נמחקו בהצלחה`);
+        }
+    }
+
+    // ── מודל הוספת העברה ─────────────────────────────────────────────────────
+
+    async function openAddModal() {
+        const [itemsRes, guidesRes] = await Promise.all([fetch('/api/items'), fetch('/api/guides')]);
+        const items  = await itemsRes.json();
+        const guides = await guidesRes.json();
+
+        document.getElementById('add-item-id').innerHTML =
+            '<option value="">-- בחר פריט --</option>' +
+            items.map(i => `<option value="${i.id}">${i.name} (במלאי: ${i.stock_qty})</option>`).join('');
+
+        document.getElementById('add-guide-id').innerHTML =
+            '<option value="">-- בחר מדריך --</option>' +
+            guides.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+
+        document.getElementById('add-loan-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('add-quantity').value  = 1;
+
+        openModal('add-modal-bg');
+    }
+
+    async function submitAddLoan() {
+        const itemId   = document.getElementById('add-item-id').value;
+        const quantity = parseInt(document.getElementById('add-quantity').value);
+        const loanDate = document.getElementById('add-loan-date').value;
+        const guideId  = document.getElementById('add-guide-id').value;
+
+        if (!itemId)              { alert('יש לבחור פריט');          return; }
+        if (!guideId)             { alert('יש לבחור מדריך');         return; }
+        if (!quantity || quantity <= 0) { alert('יש להזין כמות חיובית'); return; }
+        if (!loanDate)            { alert('יש לבחור תאריך לקיחה');   return; }
+
+        const res  = await fetch('/api/loans', {
+            method:  'POST',
+            headers: {'Content-Type': 'application/json'},
+            body:    JSON.stringify({ guide_id: guideId, item_id: itemId, quantity, loan_date: loanDate })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            closeModal('add-modal-bg');
+            loadGuideLoans();
+
+            let msg = `✅ הזמנה נוצרה בהצלחה!\nמספר הזמנה: ${data.loan_item_id}\n`;
+
+            if (data.guide_phone) {
+                msg += `\n📱 נשלח SMS למדריך ${data.guide_name}`;
+                msg += `\nמספר טלפון: ${data.guide_phone}`;
+                msg += `\n\nתוכן ההודעה:\n${data.sms_message}`;
+                if (!data.sms_sent) {
+                    msg += `\n\n(מצב סימולציה — להפעלת שליחה אמיתית הגדר Twilio ב-app.py)`;
+                }
+            } else {
+                msg += `\n⚠️ לא נשלח SMS — למדריך ${data.guide_name} אין מספר טלפון רשום`;
+            }
+
+            alert(msg);
+        } else {
+            alert('שגיאה: ' + data.error);
+        }
+    }
+
+    // ── פתיחה/סגירת מודל ────────────────────────────────────────────────────
+
+    function openModal(id)  { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    document.querySelectorAll('.modal-bg').forEach(bg => {
+        bg.addEventListener('click', function(e) {
+            if (e.target === this) closeModal(this.id);
+        });
+    });
+
+    // ── מודל הוספת מלאי מהמרלוג ──────────────────────────────────────────────
+
+    async function openAddMarlogModal() {
+        const res   = await fetch('/api/items');
+        const items = await res.json();
+
+        document.getElementById('marlog-item-id').innerHTML =
+            '<option value="">-- בחר פריט --</option>' +
+            items.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+
+        document.getElementById('marlog-date').value     = new Date().toISOString().split('T')[0];
+        document.getElementById('marlog-quantity').value = 1;
+
+        openModal('add-marlog-modal-bg');
+    }
+
+    async function submitAddMarlog() {
+        const itemId      = document.getElementById('marlog-item-id').value;
+        const quantity    = parseInt(document.getElementById('marlog-quantity').value);
+        const receiveDate = document.getElementById('marlog-date').value;
+
+        if (!itemId)             { alert('יש לבחור פריט');          return; }
+        if (!quantity || quantity <= 0) { alert('יש להזין כמות חיובית'); return; }
+
+        const res  = await fetch('/api/marlog_transfers', {
+            method:  'POST',
+            headers: {'Content-Type': 'application/json'},
+            body:    JSON.stringify({ item_id: itemId, quantity, receive_date: receiveDate })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            closeModal('add-marlog-modal-bg');
+            loadMarlogTransfers();
+        } else {
+            alert('שגיאה: ' + data.error);
+        }
+    }
+
+    // ── שליחת SMS תזכורת ─────────────────────────────────────────────────────
+
+    async function sendSmsReminder(loanItemId, guideName) {
+        if (!confirm(`לשלוח תזכורת SMS למדריך ${guideName}?`)) return;
+
+        const res  = await fetch(`/api/loan_items/${loanItemId}/send_sms`, { method: 'POST' });
+        const data = await res.json();
+
+        if (data.success) {
+            if (data.real) {
+                alert(`✅ SMS נשלח בהצלחה!\n\nמספר: ${data.phone}\n\nתוכן ההודעה:\n${data.message}`);
+            } else {
+                alert(`📱 תוכן ה-SMS שיישלח:\n\nמספר: ${data.phone}\n\n${data.message}\n\n──────────────────\nלהפעלת שליחה אמיתית — הגדר Twilio ב-app.py`);
+            }
+        } else {
+            alert('שגיאה: ' + data.error);
+        }
+    }
+
+    // ── עזר ─────────────────────────────────────────────────────────────────
+
+    function escHtml(str) { return str.replace(/'/g, "\\'"); }
+</script>
+
+</body>
+</html>
